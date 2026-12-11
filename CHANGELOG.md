@@ -5,6 +5,19 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+## [0.7.1] - 2026-12-10
+
+### Added
+- **File ▸ New recording…** records from a microphone or any other audio input
+  into a new Source. The dialog has an input picker, mono/stereo, a peak level
+  meter with clip light, a live waveform while recording, and Play/Loop to
+  audition the take before Create source. Audio is captured as uncompressed PCM
+  at the session sample rate where the browser allows it (otherwise at the
+  device rate, which the Source's ⓘ readout offers to resample). Takes are
+  capped at 5 minutes. Listed only where the browser allows microphone access.
+
 ## [0.7.0] - 2026-12-02
 
 ### Added

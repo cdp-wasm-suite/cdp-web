@@ -584,6 +584,25 @@
     .gem-dialog-btns { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; padding: 14px 16px 16px; }
     .gem-dialog-btns button { padding: 5px 22px; margin: 0; }
     .gem-dialog-btns .ok { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--line); }
+    /* ---- recorder (File ▸ New recording…) ---- */
+    .gem-dialog.rec-dialog[popover] { width: 540px; }
+    .rec-row { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+    .rec-k { flex: none; width: 74px; }
+    .rec-dev { flex: 1; min-width: 0; display: flex; }
+    .rec-dev .gem-trigger { max-width: 100%; overflow: hidden; }
+    .rec-meterwrap { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }
+    .rec-meter { flex: 1; min-width: 0; height: 22px; border: var(--frame); cursor: pointer; }
+    .rec-db { flex: none; width: 70px; text-align: right; font-size: 13px; font-variant-numeric: tabular-nums; }
+    .rec-wave { display: block; width: 100%; height: 70px; margin-top: 12px; border: var(--frame); box-sizing: border-box; }
+    .rec-transport { display: flex; align-items: center; gap: 10px; margin-top: 8px; flex-wrap: wrap; }
+    .rec-transport button { margin: 0; }
+    .rec-time { font-variant-numeric: tabular-nums; min-width: 56px; }
+    .rec-btn .rec-dot { color: #d22; }
+    .rec-dialog.recording .rec-btn { background: var(--ink); color: var(--paper); }
+    .rec-dialog.recording .gem-dialog-icon { color: #d22; animation: rec-blink 1s steps(2, start) infinite; }
+    @keyframes rec-blink { to { visibility: hidden; } }
+    .rec-status { margin-top: 10px; font-size: 13px; min-height: 1.4em; }
+    .rec-status.sr-warn { background: var(--ink); color: var(--paper); padding: 2px 5px; }
     /* ---- stored-audio inspector (Options ▸ Stored audio…) ---- */
     /* Wider than an alert: these rows carry a file name, a size and three buttons. */
     .gem-dialog.store-dialog[popover] { width: 620px; }

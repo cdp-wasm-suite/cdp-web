@@ -12,6 +12,7 @@ import { CSOUND_PRESETS, DEFAULT_CSOUND_CODE, compileCsound, renderCsound, loadC
 import { EFFECTS, effectsByCategory, wavToAudioBuffer, encodeWav, decodeAudio, paramRange, extractEnvelope, getPitch } from 'cdp-wasm';
 import { RECIPES } from '../data/recipes.js';
 import { openWaveformEditor } from '../viz/waveform-editor.js';
+import { openRecorderDialog, recordingSupported } from '../ui/recorder.js';
 import { openBpfEditor } from '../viz/bpf-editor.js';
 import { activeView } from '../viz/active-view.js';
 import { createPlayer } from '../dsp/player.js';
@@ -4529,6 +4530,23 @@ export function startPatcher(cdp, audioCtx, sampler = null) {
     saveWav(lastResult, wavFileName(lastResultLabel));
   }
 
+  // File ▸ New recording: record from an audio input into a new Source. The
+  // take lands like a dropped file — stored, undoable, at the next cascade spot.
+  function newRecording() {
+    return openRecorderDialog({
+      sampleRate: sessionRate,
+      makeTransport,
+      onError: (e) => logError('recording failed: ' + e.message),
+      onCreate: (wav, name) => {
+        const src = spawnSource();
+        src.setWav(wav, name);
+        revealNode(src);
+        recordHistory();
+        log(`recorded "${name}" (${wavDuration(wav).toFixed(2)}s)`);
+      },
+    });
+  }
+
   // ---- menu bar -------------------------------------------------------------
   // Save patch / Save result both write a file, so they are omitted in a host
   // WebView that can't (see canSaveFile) — Open patch still works, its file input
@@ -4537,6 +4555,9 @@ export function startPatcher(cdp, audioCtx, sampler = null) {
     { label: 'New patch', action: () => newPatch() },
     { sep: true },
     { label: 'Add audio file source', action: () => spawnSource() },
+    // Only where the page may open a microphone (a secure context with
+    // getUserMedia) — a host WebView without one simply doesn't list it.
+    ...(recordingSupported() ? [{ label: 'New recording…', action: () => newRecording() }] : []),
     { label: 'Add audio file output', action: () => spawnOutput() },
     // The low-level escape hatch sits with the other "add a window" commands
     // rather than in Process, which is the effect catalogue proper.
