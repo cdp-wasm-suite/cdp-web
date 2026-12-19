@@ -1,0 +1,20 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "cdp-web",
+  "version": "0.7.2",
+  "description": "Author editable cdp-web patches and control the live canvas",
+  "author": {
+    "name": "Oli Larkin",
+    "url": "https://olilarkin.com"
+  },
+  "homepage": "https://cdp-web.app",
+  "repository": "https://github.com/cdp-wasm-suite/cdp-web",
+  "license": "AGPL-3.0-or-later",
+  "keywords": [
+    "audio",
+    "sound-design",
+    "cdp",
+    "spatial-audio",
+    "saf"
+  ]
+}

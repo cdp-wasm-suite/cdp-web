@@ -1,0 +1,4 @@
+interface:
+  display_name: "Build cdp-web patches"
+  short_description: "Build cdp-web patches and share links"
+  default_prompt: "Use $build-cdp-web-patches to build a CDP Web patch and share link."

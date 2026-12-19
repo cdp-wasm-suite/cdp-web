@@ -1,0 +1,4 @@
+interface:
+  display_name: "Drive cdp-web"
+  short_description: "Control a live cdp-web app in the browser"
+  default_prompt: "Use $drive-cdp-web to build a patch in the running cdp-web app."

@@ -8,6 +8,8 @@
 // say what the tool does AND when to reach for it, and compact line-oriented
 // output (an agent pays for every token it reads back).
 
+import { NODE_TYPES } from './node-registry.js';
+
 export const NAME_MAX = 30;          // tool name length
 export const DESC_MAX = 500;         // tool description length
 export const PARAM_DESC_MAX = 150;   // per-parameter description length
@@ -50,7 +52,7 @@ export const TOOL_DEFS = [
   {
     name: 'search_effects',
     title: 'Search the effect catalog',
-    description: 'Search the catalog of ~250 CDP effects and sound generators by keyword over names, descriptions and categories. Returns ids for add_node and describe_effect. Use when choosing how to realise a sound-design idea; an empty query with a category browses that category.',
+    description: 'Search all patch nodes including SAF spatial audio, code devices, CDP effects and generators by keyword over names, descriptions and categories. Returns ids for add_node and describe_effect. Use when choosing how to realise a sound-design idea; an empty query with a category browses that category.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -64,10 +66,10 @@ export const TOOL_DEFS = [
   {
     name: 'describe_effect',
     title: 'Describe a catalog effect',
-    description: 'Full specification of one catalog effect or generator id: what it does, every parameter with range/choices/default, whether it can take an envelope, and any free-text data it accepts. Use before add_node or before set_params on a node of that type.',
+    description: 'Inspect a native node type, catalog effect or generator id: what it does, every parameter with range/choices/default, whether it can take an envelope, and any free-text data it accepts. Use before add_node or before set_params on a node of that type.',
     inputSchema: {
       type: 'object',
-      properties: { id: { type: 'string', description: "Effect or generator id from search_effects, e.g. 'blur.blur' or 'wave'" } },
+      properties: { id: { type: 'string', description: "Node, effect or generator id from search_effects, e.g. 'blur.blur' or 'wave'" } },
       required: ['id'],
     },
     annotations: READ,
@@ -93,11 +95,13 @@ export const TOOL_DEFS = [
   {
     name: 'add_node',
     title: 'Add a node',
-    description: "Add one node to the patch: a catalog 'transform'/'generator', a 'faust' device (faustKind) or 'csound' device (csoundKind) as 'generator' or 'effect', or a plain source/output/PVOC/control node. The node appears unconnected — cable it with connect. Code devices wait for their initial compile. Returns the id, ports and parameters.",
+    description: "Add one node to the patch: a catalog 'transform'/'generator', a 'faust' device (faustKind) or 'csound' device (csoundKind) as 'generator' or 'effect', or a native node such as SAF. Use describe_effect for settings. Inlets and outlets belong inside subpatches. The node appears unconnected — cable it with connect. Code devices wait for their initial compile. Returns the id, ports and parameters.",
     inputSchema: {
       type: 'object',
       properties: {
-        type: { type: 'string', enum: ['transform', 'generator', 'faust', 'csound', 'source', 'output', 'pvocAnalyse', 'pvocResynth', 'pick', 'gather'], description: 'Kind of node to add' },
+        type: { type: 'string', enum: NODE_TYPES, description: 'Kind of node to add' },
+        spatial: { type: 'object', description: 'SAF static settings, e.g. {order:2,norm:1}. Use set_params for automatable values.' },
+        config: { type: 'object', description: 'Native payload for raw, bp, pick, gather, sub or io, without the wrapping field. For sub use {nodes,edges}.' },
         effectId: { type: 'string', description: "Catalog effect id (type 'transform' only)" },
         genId: { type: 'string', description: "Catalog generator id (type 'generator' only)" },
         faustKind: { type: 'string', enum: ['generator', 'effect'], description: "Initial preset family for type 'faust'; required for Faust only" },

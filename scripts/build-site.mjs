@@ -17,7 +17,7 @@ const vendor = join(root, 'vendor');
 // root is app content (index.html, the *.js modules, img/, audio/, fonts/).
 // package.json IS shipped — main.js fetches it for the version.
 const EXCLUDE = new Set([
-  'node_modules', 'dist', 'vendor', 'scripts', 'design', 'docs',
+  'node_modules', 'dist', 'vendor', 'scripts', 'design', 'docs', 'plugins', '.agents', '.claude-plugin',
   '.git', '.github', '.gitignore', '.DS_Store',
   'serve.mjs', 'README.md', 'package-lock.json',
 ]);

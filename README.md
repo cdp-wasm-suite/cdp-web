@@ -88,11 +88,22 @@ Both drive Chromium over a CDP pipe and need no dependencies. `?wfxbench=1`
 runs the same benchmark in any browser, which is the way to get a number on a
 machine that actually feels slow.
 
+## Agent skills
+
+The [cdp-web plugin](plugins/cdp-web/README.md) provides `build-cdp-web-patches`
+for offline graph authoring and `drive-cdp-web` for live WebMCP editing. Both
+cover native patch nodes including SAF, Faust, Csound and subpatches.
+
+The app and manual read `src/core/node-registry.js`. After changing the registry
+or its portable helpers, run `npm run build:skill` and `npm run docs:manual`.
+Commit the generated skill files and manual together. Run `npm run test:skill`
+to check the packaged plugin and offline patch tools.
+
 ## Web MCP
 
-The app registers 17 [WebMCP](https://github.com/webmachinelearning/webmcp)
+The app registers 20 [WebMCP](https://github.com/webmachinelearning/webmcp)
 tools on `document.modelContext`, so a browser-side AI agent can co-author the
-patch with you on the same live canvas: inspect the graph and the ~250-effect
+patch with you on the same live canvas: inspect the graph and the full node
 catalog, add/cable/edit nodes incrementally, author and compile Faust, arrange
 the canvas, load audio and render — while you watch, tweak and undo. See
 `src/core/webmcp-tools.js` for the tool list.

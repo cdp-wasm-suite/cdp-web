@@ -1,0 +1,41 @@
+{
+  "name": "cdp-web",
+  "version": "0.7.2",
+  "description": "Author editable cdp-web patches and control the live canvas",
+  "author": {
+    "name": "Oli Larkin",
+    "url": "https://olilarkin.com"
+  },
+  "homepage": "https://cdp-web.app",
+  "repository": "https://github.com/cdp-wasm-suite/cdp-web",
+  "license": "AGPL-3.0-or-later",
+  "keywords": [
+    "audio",
+    "sound-design",
+    "cdp",
+    "spatial-audio",
+    "saf"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "CDP Web",
+    "shortDescription": "Author patches and control cdp-web",
+    "longDescription": "Build and validate editable .cdp patches, generate share links and work on a live cdp-web canvas with CDP, SAF, Faust and Csound.",
+    "developerName": "Oli Larkin",
+    "category": "Developer Tools",
+    "websiteURL": "https://cdp-web.app",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "Build a cdp-web patch and share link.",
+      "Create a binaural SAF patch.",
+      "Edit the running cdp-web patch."
+    ],
+    "brandColor": "#00AA00",
+    "composerIcon": "./assets/cdp-web.png",
+    "logo": "./assets/cdp-web.png"
+  }
+}

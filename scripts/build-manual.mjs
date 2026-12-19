@@ -24,6 +24,7 @@
 import { readFileSync, writeFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { NATIVE_NODES } from '../src/core/node-registry.js';
 import { RECIPES } from '../src/data/recipes.js';
 import { EFFECTS, GENERATORS, effectsByCategory } from 'cdp-wasm';
 
@@ -372,6 +373,16 @@ for (const { rel, dir, base } of sources) {
   pages[slug] = { title: h1Title(md) || slug, html: convert(md, rel) };
 }
 
+// Engine effects and generators already have dedicated reference sections.
+const nodeGuide = ['# Built-in patch nodes', '',
+  'Use these node types in a patch alongside CDP effects and generators. Code devices and sub-patchers can change their ports.', ''];
+for (const n of NATIVE_NODES) {
+  nodeGuide.push('## ' + n.label, '', n.blurb, '', 'Patch type `' + n.type + '`', '');
+  if (n.params.length) nodeGuide.push('Controls include ' + n.params.map(p => p.label).join(', ') + '.', '');
+  if (n.runtime === 'SAF') nodeGuide.push('See [Spatial audio](spatial.md) for routing and settings.', '');
+}
+pages.nodes = { title: 'Built-in patch nodes', html: convert(nodeGuide.join('\n'), 'nodes.md') };
+
 // Generated Recipes page (data-driven, so it lives here rather than in manual/).
 pages.recipes = { title: 'Recipes', html: convert(recipesMarkdown(), 'recipes.md') };
 
@@ -499,7 +510,7 @@ const generatorSlugs = Object.keys(pages)
 
 const nav = [];
 if (has('README')) nav.push({ title: null, pages: [entry('README', 'Overview')] });
-if (has('interface')) nav.push({ title: null, pages: [entry('interface', 'The patcher')] });
+if (has('interface')) nav.push({ title: null, pages: [entry('interface', 'The patcher'), entry('nodes')] });
 // Next to the patcher: patches come and go by file, link and QR code, and until
 // now that page was reachable only from prose links inside Overview / The patcher.
 if (has('sharing')) nav.push({ title: null, pages: [entry('sharing', 'Saving & sharing')] });

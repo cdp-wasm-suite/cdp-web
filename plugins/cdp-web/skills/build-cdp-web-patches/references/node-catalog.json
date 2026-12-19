@@ -1,0 +1,1052 @@
+[
+  {
+    "id": "source",
+    "type": "source",
+    "label": "Source",
+    "blurb": "Load audio from a URL, file, tone or pulses.",
+    "category": "Patcher",
+    "fields": [
+      "source"
+    ],
+    "params": [],
+    "runtime": "cdp-web",
+    "channels": "signal-dependent",
+    "ports": {
+      "inputs": {},
+      "outputs": {
+        "out": "audio"
+      }
+    },
+    "envelopeParams": []
+  },
+  {
+    "id": "output",
+    "type": "output",
+    "label": "Output",
+    "blurb": "Render audio or a bank of sounds.",
+    "category": "Patcher",
+    "fields": [
+      "output"
+    ],
+    "params": [],
+    "runtime": "cdp-web",
+    "channels": "signal-dependent",
+    "ports": {
+      "inputs": {
+        "in": [
+          "audio",
+          "bank"
+        ]
+      },
+      "outputs": {}
+    },
+    "envelopeParams": []
+  },
+  {
+    "id": "pvocAnalyse",
+    "type": "pvocAnalyse",
+    "label": "PVOC Analyse",
+    "blurb": "Convert audio to spectral frames.",
+    "category": "Patcher",
+    "fields": [],
+    "params": [],
+    "runtime": "cdp-wasm",
+    "channels": "signal-dependent",
+    "ports": {
+      "inputs": {
+        "in": [
+          "audio"
+        ]
+      },
+      "outputs": {
+        "out": "spectral"
+      }
+    },
+    "envelopeParams": []
+  },
+  {
+    "id": "pvocResynth",
+    "type": "pvocResynth",
+    "label": "PVOC Resynthesise",
+    "blurb": "Convert spectral frames back to audio.",
+    "category": "Patcher",
+    "fields": [],
+    "params": [],
+    "runtime": "cdp-wasm",
+    "channels": "signal-dependent",
+    "ports": {
+      "inputs": {
+        "in": [
+          "spectral"
+        ]
+      },
+      "outputs": {
+        "out": "audio"
+      }
+    },
+    "envelopeParams": []
+  },
+  {
+    "id": "pick",
+    "type": "pick",
+    "label": "Pick",
+    "blurb": "Select one sound from a bank.",
+    "category": "Patcher",
+    "fields": [
+      "pick"
+    ],
+    "params": [
+      {
+        "name": "index",
+        "label": "Item",
+        "min": 1,
+        "default": 1
+      }
+    ],
+    "runtime": "cdp-web",
+    "channels": "signal-dependent",
+    "ports": {
+      "inputs": {
+        "in": [
+          "bank"
+        ]
+      },
+      "outputs": {
+        "out": "audio"
+      }
+    },
+    "config": {
+      "values": {
+        "index": 1
+      }
+    },
+    "envelopeParams": []
+  },
+  {
+    "id": "gather",
+    "type": "gather",
+    "label": "Gather",
+    "blurb": "Collect audio inputs in1…inN into a bank.",
+    "category": "Patcher",
+    "fields": [
+      "gather"
+    ],
+    "params": [
+      {
+        "name": "inputs",
+        "label": "Inputs",
+        "min": 2,
+        "max": 64,
+        "default": 2
+      }
+    ],
+    "runtime": "cdp-web",
+    "channels": "signal-dependent",
+    "ports": {
+      "inputs": {
+        "in1": [
+          "audio"
+        ],
+        "in2": [
+          "audio"
+        ]
+      },
+      "outputs": {
+        "out": "bank"
+      }
+    },
+    "config": {
+      "inputs": 2
+    },
+    "envelopeParams": []
+  },
+  {
+    "id": "breakpoint",
+    "type": "breakpoint",
+    "label": "Breakpoint",
+    "blurb": "Drive a param:name socket with a curve.",
+    "category": "Patcher",
+    "fields": [
+      "bp"
+    ],
+    "params": [],
+    "runtime": "cdp-web",
+    "channels": "signal-dependent",
+    "ports": {
+      "inputs": {},
+      "outputs": {
+        "out": "breakpoint"
+      }
+    },
+    "config": {
+      "vnorm": true,
+      "tnorm": true,
+      "text": "0 0.15\n0.5 1\n1 0.15"
+    },
+    "envelopeParams": []
+  },
+  {
+    "id": "rawTransform",
+    "type": "rawTransform",
+    "label": "Raw CDP",
+    "blurb": "Run a CDP program with raw arguments and optional data.",
+    "category": "Patcher",
+    "fields": [
+      "raw"
+    ],
+    "params": [],
+    "runtime": "cdp-wasm",
+    "channels": "signal-dependent",
+    "ports": {
+      "inputs": {
+        "in": [
+          "audio"
+        ],
+        "in2": [
+          "audio"
+        ]
+      },
+      "outputs": {
+        "out": "audio"
+      }
+    },
+    "config": {
+      "program": "modify",
+      "args": "speed 1 $IN $OUT 2",
+      "data": ""
+    },
+    "envelopeParams": []
+  },
+  {
+    "id": "faust",
+    "type": "faust",
+    "label": "Faust",
+    "blurb": "Code generator or effect. Ports and parameters depend on compilation.",
+    "category": "Patcher",
+    "fields": [
+      "faust"
+    ],
+    "params": [],
+    "runtime": "Faust",
+    "channels": "signal-dependent",
+    "ports": {
+      "inputs": {
+        "in": [
+          "audio"
+        ]
+      },
+      "outputs": {
+        "out": "audio"
+      }
+    },
+    "envelopeParams": []
+  },
+  {
+    "id": "csound",
+    "type": "csound",
+    "label": "Csound",
+    "blurb": "Code generator or effect. Ports and parameters depend on compilation.",
+    "category": "Patcher",
+    "fields": [
+      "csound"
+    ],
+    "params": [],
+    "runtime": "Csound",
+    "channels": "signal-dependent",
+    "ports": {
+      "inputs": {
+        "in": [
+          "audio"
+        ]
+      },
+      "outputs": {
+        "out": "audio"
+      }
+    },
+    "envelopeParams": []
+  },
+  {
+    "id": "subpatch",
+    "type": "subpatch",
+    "label": "Sub-patcher",
+    "blurb": "Nested graph with named ports from its inlets and outlets.",
+    "category": "Patcher",
+    "fields": [
+      "sub"
+    ],
+    "params": [],
+    "runtime": "cdp-web",
+    "channels": "signal-dependent",
+    "ports": {
+      "inputs": {},
+      "outputs": {}
+    },
+    "config": {
+      "nodes": [],
+      "edges": []
+    },
+    "envelopeParams": []
+  },
+  {
+    "id": "inlet",
+    "type": "inlet",
+    "label": "Inlet",
+    "blurb": "Inside a subpatch only. Exposes a parent input named in1, in2, …",
+    "category": "Patcher",
+    "fields": [
+      "io"
+    ],
+    "params": [],
+    "runtime": "cdp-web",
+    "channels": "signal-dependent",
+    "ports": {
+      "inputs": {},
+      "outputs": {
+        "out": "audio"
+      }
+    },
+    "config": {
+      "name": "in1",
+      "kind": "audio"
+    },
+    "kinds": [
+      "audio",
+      "spectral",
+      "bank",
+      "breakpoint"
+    ],
+    "envelopeParams": []
+  },
+  {
+    "id": "outlet",
+    "type": "outlet",
+    "label": "Outlet",
+    "blurb": "Inside a subpatch only. Exposes a parent output named out1, out2, …",
+    "category": "Patcher",
+    "fields": [
+      "io"
+    ],
+    "params": [],
+    "runtime": "cdp-web",
+    "channels": "signal-dependent",
+    "ports": {
+      "inputs": {
+        "in": [
+          "audio"
+        ]
+      },
+      "outputs": {}
+    },
+    "config": {
+      "name": "out1",
+      "kind": "audio"
+    },
+    "kinds": [
+      "audio",
+      "spectral",
+      "bank",
+      "breakpoint"
+    ],
+    "envelopeParams": []
+  },
+  {
+    "id": "spatialBinauralPanner",
+    "type": "spatialBinauralPanner",
+    "label": "SAF Binaural Panner",
+    "blurb": "Mono to stereo headphones with HRIRs.",
+    "category": "Spatial",
+    "fields": [
+      "spatial",
+      "state"
+    ],
+    "params": [
+      {
+        "name": "azimuth",
+        "label": "Azimuth",
+        "min": -180,
+        "max": 180,
+        "step": 1,
+        "default": 0,
+        "env": true,
+        "help": "Source azimuth in degrees. Use the ∿ editor or a breakpoint cable for movement."
+      },
+      {
+        "name": "elevation",
+        "label": "Elevation",
+        "min": -90,
+        "max": 90,
+        "step": 1,
+        "default": 0,
+        "env": true,
+        "help": "Source elevation in degrees. Use the ∿ editor or a breakpoint cable for movement."
+      }
+    ],
+    "runtime": "SAF",
+    "channels": "Mono to stereo headphones with HRIRs.",
+    "ports": {
+      "inputs": {
+        "in": [
+          "audio"
+        ],
+        "param:azimuth": [
+          "breakpoint"
+        ],
+        "param:elevation": [
+          "breakpoint"
+        ]
+      },
+      "outputs": {
+        "out": "audio"
+      }
+    },
+    "defaults": {
+      "schemaVersion": 2,
+      "hrirUrl": "saf/saf-default-hrir.safhrir",
+      "updateIntervalMs": 3
+    },
+    "settings": {
+      "schemaVersion": {
+        "default": 2,
+        "choices": [
+          2
+        ]
+      },
+      "hrirUrl": {
+        "default": "saf/saf-default-hrir.safhrir",
+        "text": true
+      },
+      "updateIntervalMs": {
+        "default": 3,
+        "min": 1,
+        "max": 5000,
+        "integer": true
+      }
+    },
+    "envelopeParams": [
+      "azimuth",
+      "elevation"
+    ]
+  },
+  {
+    "id": "spatialVbap",
+    "type": "spatialVbap",
+    "label": "SAF VBAP Panner",
+    "blurb": "Mono to speaker feeds using VBAP.",
+    "category": "Spatial",
+    "fields": [
+      "spatial",
+      "state"
+    ],
+    "params": [
+      {
+        "name": "azimuth",
+        "label": "Azimuth",
+        "min": -180,
+        "max": 180,
+        "step": 1,
+        "default": 0,
+        "env": true,
+        "help": "Source azimuth in degrees. Use the ∿ editor or a breakpoint cable for movement."
+      },
+      {
+        "name": "elevation",
+        "label": "Elevation",
+        "min": -90,
+        "max": 90,
+        "step": 1,
+        "default": 0,
+        "env": true,
+        "help": "Source elevation in degrees. Use the ∿ editor or a breakpoint cable for movement."
+      }
+    ],
+    "runtime": "SAF",
+    "channels": "Mono to speaker feeds using VBAP.",
+    "ports": {
+      "inputs": {
+        "in": [
+          "audio"
+        ],
+        "param:azimuth": [
+          "breakpoint"
+        ],
+        "param:elevation": [
+          "breakpoint"
+        ]
+      },
+      "outputs": {
+        "out": "audio"
+      }
+    },
+    "defaults": {
+      "schemaVersion": 2,
+      "layout": "stereo",
+      "speakerText": "30 0, -30 0",
+      "dimension": 0,
+      "updateIntervalMs": 10
+    },
+    "settings": {
+      "schemaVersion": {
+        "default": 2,
+        "choices": [
+          2
+        ]
+      },
+      "layout": {
+        "default": "stereo",
+        "choices": [
+          "stereo",
+          "quad",
+          "octagon",
+          "custom"
+        ]
+      },
+      "speakerText": {
+        "default": "30 0, -30 0",
+        "text": true
+      },
+      "dimension": {
+        "default": 0,
+        "choices": [
+          0,
+          2,
+          3
+        ]
+      },
+      "updateIntervalMs": {
+        "default": 10,
+        "min": 1,
+        "max": 5000,
+        "integer": true
+      }
+    },
+    "layouts": {
+      "stereo": "30 0, -30 0",
+      "quad": "45 0, -45 0, 135 0, -135 0",
+      "octagon": "22.5 0, -22.5 0, 67.5 0, -67.5 0, 112.5 0, -112.5 0, 157.5 0, -157.5 0"
+    },
+    "envelopeParams": [
+      "azimuth",
+      "elevation"
+    ]
+  },
+  {
+    "id": "spatialHoaEncode",
+    "type": "spatialHoaEncode",
+    "label": "SAF HOA Encode",
+    "blurb": "Mono to ACN HOA, (order + 1)² channels.",
+    "category": "Spatial",
+    "fields": [
+      "spatial",
+      "state"
+    ],
+    "params": [
+      {
+        "name": "azimuth",
+        "label": "Azimuth",
+        "min": -180,
+        "max": 180,
+        "step": 1,
+        "default": 0,
+        "env": true,
+        "help": "Source azimuth in degrees. Use the ∿ editor or a breakpoint cable for movement."
+      },
+      {
+        "name": "elevation",
+        "label": "Elevation",
+        "min": -90,
+        "max": 90,
+        "step": 1,
+        "default": 0,
+        "env": true,
+        "help": "Source elevation in degrees. Use the ∿ editor or a breakpoint cable for movement."
+      }
+    ],
+    "runtime": "SAF",
+    "channels": "Mono to ACN HOA, (order + 1)² channels.",
+    "ports": {
+      "inputs": {
+        "in": [
+          "audio"
+        ],
+        "param:azimuth": [
+          "breakpoint"
+        ],
+        "param:elevation": [
+          "breakpoint"
+        ]
+      },
+      "outputs": {
+        "out": "audio"
+      }
+    },
+    "defaults": {
+      "schemaVersion": 2,
+      "order": 1,
+      "norm": 1
+    },
+    "settings": {
+      "schemaVersion": {
+        "default": 2,
+        "choices": [
+          2
+        ]
+      },
+      "order": {
+        "default": 1,
+        "min": 0,
+        "max": 10,
+        "integer": true
+      },
+      "norm": {
+        "default": 1,
+        "choices": [
+          0,
+          1
+        ]
+      }
+    },
+    "envelopeParams": [
+      "azimuth",
+      "elevation"
+    ]
+  },
+  {
+    "id": "spatialHoaRotate",
+    "type": "spatialHoaRotate",
+    "label": "SAF HOA Rotate",
+    "blurb": "Rotate ACN HOA while preserving order.",
+    "category": "Spatial",
+    "fields": [
+      "spatial",
+      "state"
+    ],
+    "params": [
+      {
+        "name": "yaw",
+        "label": "Yaw",
+        "min": -180,
+        "max": 180,
+        "step": 1,
+        "default": 0,
+        "env": true,
+        "help": "Rotate the HOA soundfield around the vertical axis, in degrees."
+      },
+      {
+        "name": "pitch",
+        "label": "Pitch",
+        "min": -180,
+        "max": 180,
+        "step": 1,
+        "default": 0,
+        "env": true,
+        "help": "Rotate the HOA soundfield around the lateral axis, in degrees."
+      },
+      {
+        "name": "roll",
+        "label": "Roll",
+        "min": -180,
+        "max": 180,
+        "step": 1,
+        "default": 0,
+        "env": true,
+        "help": "Rotate the HOA soundfield around the front/back axis, in degrees."
+      }
+    ],
+    "runtime": "SAF",
+    "channels": "Rotate ACN HOA while preserving order.",
+    "ports": {
+      "inputs": {
+        "in": [
+          "audio"
+        ],
+        "param:yaw": [
+          "breakpoint"
+        ],
+        "param:pitch": [
+          "breakpoint"
+        ],
+        "param:roll": [
+          "breakpoint"
+        ]
+      },
+      "outputs": {
+        "out": "audio"
+      }
+    },
+    "defaults": {
+      "schemaVersion": 2,
+      "order": "",
+      "rollPitchYaw": 0
+    },
+    "settings": {
+      "schemaVersion": {
+        "default": 2,
+        "choices": [
+          2
+        ]
+      },
+      "order": {
+        "default": "",
+        "min": 0,
+        "max": 10,
+        "integer": true,
+        "auto": true
+      },
+      "rollPitchYaw": {
+        "default": 0,
+        "choices": [
+          0,
+          1
+        ]
+      }
+    },
+    "envelopeParams": [
+      "yaw",
+      "pitch",
+      "roll"
+    ]
+  },
+  {
+    "id": "spatialHoaBinaural",
+    "type": "spatialHoaBinaural",
+    "label": "SAF HOA Binaural",
+    "blurb": "ACN HOA to stereo headphones with HRIRs.",
+    "category": "Spatial",
+    "fields": [
+      "spatial"
+    ],
+    "params": [],
+    "runtime": "SAF",
+    "channels": "ACN HOA to stereo headphones with HRIRs.",
+    "ports": {
+      "inputs": {
+        "in": [
+          "audio"
+        ]
+      },
+      "outputs": {
+        "out": "audio"
+      }
+    },
+    "defaults": {
+      "schemaVersion": 2,
+      "order": "",
+      "norm": 1,
+      "hrirUrl": "saf/saf-default-hrir.safhrir"
+    },
+    "settings": {
+      "schemaVersion": {
+        "default": 2,
+        "choices": [
+          2
+        ]
+      },
+      "order": {
+        "default": "",
+        "min": 0,
+        "max": 10,
+        "integer": true,
+        "auto": true
+      },
+      "norm": {
+        "default": 1,
+        "choices": [
+          0,
+          1
+        ]
+      },
+      "hrirUrl": {
+        "default": "saf/saf-default-hrir.safhrir",
+        "text": true
+      }
+    },
+    "envelopeParams": []
+  },
+  {
+    "id": "spatialHoaDecode",
+    "type": "spatialHoaDecode",
+    "label": "SAF HOA Decode",
+    "blurb": "ACN HOA to speaker feeds using SAD.",
+    "category": "Spatial",
+    "fields": [
+      "spatial"
+    ],
+    "params": [],
+    "runtime": "SAF",
+    "channels": "ACN HOA to speaker feeds using SAD.",
+    "ports": {
+      "inputs": {
+        "in": [
+          "audio"
+        ]
+      },
+      "outputs": {
+        "out": "audio"
+      }
+    },
+    "defaults": {
+      "schemaVersion": 2,
+      "layout": "stereo",
+      "speakerText": "30 0, -30 0",
+      "order": "",
+      "norm": 1
+    },
+    "settings": {
+      "schemaVersion": {
+        "default": 2,
+        "choices": [
+          2
+        ]
+      },
+      "layout": {
+        "default": "stereo",
+        "choices": [
+          "stereo",
+          "quad",
+          "octagon",
+          "custom"
+        ]
+      },
+      "speakerText": {
+        "default": "30 0, -30 0",
+        "text": true
+      },
+      "order": {
+        "default": "",
+        "min": 0,
+        "max": 10,
+        "integer": true,
+        "auto": true
+      },
+      "norm": {
+        "default": 1,
+        "choices": [
+          0,
+          1
+        ]
+      }
+    },
+    "layouts": {
+      "stereo": "30 0, -30 0",
+      "quad": "45 0, -45 0, 135 0, -135 0",
+      "octagon": "22.5 0, -22.5 0, 67.5 0, -67.5 0, 112.5 0, -112.5 0, 157.5 0, -157.5 0"
+    },
+    "envelopeParams": []
+  },
+  {
+    "id": "spatialRoom",
+    "type": "spatialRoom",
+    "label": "SAF Room",
+    "blurb": "Mono to ACN HOA using a shoebox room model.",
+    "category": "Spatial",
+    "fields": [
+      "spatial",
+      "state"
+    ],
+    "params": [
+      {
+        "name": "srcX",
+        "label": "Source X",
+        "min": 0,
+        "max": 1,
+        "step": 0.01,
+        "default": 0.7,
+        "env": true,
+        "help": "Source position from the back wall (0) to the front wall (1) — the listener faces the front."
+      },
+      {
+        "name": "srcY",
+        "label": "Source Y",
+        "min": 0,
+        "max": 1,
+        "step": 0.01,
+        "default": 0.5,
+        "env": true,
+        "help": "Source position from the right wall (0) to the left wall (1)."
+      },
+      {
+        "name": "srcZ",
+        "label": "Source Z",
+        "min": 0,
+        "max": 1,
+        "step": 0.01,
+        "default": 0.5,
+        "env": true,
+        "help": "Source height from the floor (0) to the ceiling (1)."
+      }
+    ],
+    "runtime": "SAF",
+    "channels": "Mono to ACN HOA using a shoebox room model.",
+    "ports": {
+      "inputs": {
+        "in": [
+          "audio"
+        ],
+        "param:srcX": [
+          "breakpoint"
+        ],
+        "param:srcY": [
+          "breakpoint"
+        ],
+        "param:srcZ": [
+          "breakpoint"
+        ]
+      },
+      "outputs": {
+        "out": "audio"
+      }
+    },
+    "defaults": {
+      "schemaVersion": 2,
+      "length": 8,
+      "width": 6,
+      "height": 3,
+      "material": "plaster",
+      "listenerX": 0.3,
+      "listenerY": 0.5,
+      "listenerZ": 0.5,
+      "irTime": 0.5,
+      "order": 1,
+      "norm": 1
+    },
+    "settings": {
+      "schemaVersion": {
+        "default": 2,
+        "choices": [
+          2
+        ]
+      },
+      "length": {
+        "default": 8,
+        "min": 1,
+        "max": 100,
+        "integer": false
+      },
+      "width": {
+        "default": 6,
+        "min": 1,
+        "max": 100,
+        "integer": false
+      },
+      "height": {
+        "default": 3,
+        "min": 1,
+        "max": 100,
+        "integer": false
+      },
+      "material": {
+        "default": "plaster",
+        "choices": [
+          "concrete",
+          "stone",
+          "plaster",
+          "wood",
+          "living",
+          "studio"
+        ]
+      },
+      "listenerX": {
+        "default": 0.3,
+        "min": 0,
+        "max": 1,
+        "integer": false
+      },
+      "listenerY": {
+        "default": 0.5,
+        "min": 0,
+        "max": 1,
+        "integer": false
+      },
+      "listenerZ": {
+        "default": 0.5,
+        "min": 0,
+        "max": 1,
+        "integer": false
+      },
+      "irTime": {
+        "default": 0.5,
+        "min": 0.05,
+        "max": 3,
+        "integer": false
+      },
+      "order": {
+        "default": 1,
+        "min": 0,
+        "max": 7,
+        "integer": true
+      },
+      "norm": {
+        "default": 1,
+        "choices": [
+          0,
+          1
+        ]
+      }
+    },
+    "envelopeParams": [
+      "srcX",
+      "srcY",
+      "srcZ"
+    ]
+  },
+  {
+    "id": "spatialConvolver",
+    "type": "spatialConvolver",
+    "label": "SAF Convolver",
+    "blurb": "Audio plus impulse response on ir. Mono, matching channels or true stereo.",
+    "category": "Spatial",
+    "fields": [
+      "spatial"
+    ],
+    "params": [],
+    "runtime": "SAF",
+    "channels": "Audio plus impulse response on ir. Mono, matching channels or true stereo.",
+    "ports": {
+      "inputs": {
+        "in": [
+          "audio"
+        ],
+        "ir": [
+          "audio"
+        ]
+      },
+      "outputs": {
+        "out": "audio"
+      }
+    },
+    "defaults": {
+      "schemaVersion": 2,
+      "wet": 1,
+      "dry": 0,
+      "normalise": 1
+    },
+    "settings": {
+      "schemaVersion": {
+        "default": 2,
+        "choices": [
+          2
+        ]
+      },
+      "wet": {
+        "default": 1,
+        "min": 0,
+        "max": 4,
+        "integer": false
+      },
+      "dry": {
+        "default": 0,
+        "min": 0,
+        "max": 4,
+        "integer": false
+      },
+      "normalise": {
+        "default": 1,
+        "choices": [
+          0,
+          1
+        ]
+      }
+    },
+    "envelopeParams": []
+  }
+]

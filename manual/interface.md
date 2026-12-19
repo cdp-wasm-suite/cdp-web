@@ -164,6 +164,12 @@ to hear an effect, route it to an Output and render.
 
 A transport button is greyed out until its node actually has audio to play.
 
+A **Source** also has a **Normalise** button here. It scales the sound so its
+loudest peak reaches full scale (0 dBFS), with the same gain on every channel so
+the stereo balance is kept. The Source's audio is replaced; **Undo** brings the
+original back. Normalising a **URL…** source turns it into a local one, so it no
+longer travels with a share link.
+
 ## The envelope editor
 
 Any parameter that can vary over time carries a **∿** toggle: switch it on and a

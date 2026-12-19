@@ -1,0 +1,15 @@
+{
+  "name": "cdp-web",
+  "description": "Patch authoring and live editing in cdp-web",
+  "owner": {
+    "name": "Oli Larkin",
+    "url": "https://olilarkin.com"
+  },
+  "plugins": [
+    {
+      "name": "cdp-web",
+      "source": "./plugins/cdp-web",
+      "description": "Patch authoring and live editing in cdp-web"
+    }
+  ]
+}

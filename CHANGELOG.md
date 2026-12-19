@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-19
+
+### Added
+- **CDP Web agent plugin** for Codex and Claude Code. The
+  `build-cdp-web-patches` and `drive-cdp-web` skills have moved from the
+  cdp-wasm plugin. Install the cdp-web plugin to build and share editable
+  patches or control the live canvas.
+- **WebMCP and the offline patch builder** now share a node registry with
+  the app and manual. Agents can discover all eight SAF spatial nodes,
+  configure them and wire their ports. The builder also validates nested
+  subpatches and Csound device structure.
+- **Normalise** button on Source windows: scales the sound so its loudest peak
+  reaches 0 dBFS, with the same gain on every channel. Undoable. A URL source
+  becomes a local one, since its audio no longer matches the address.
+
 ## [0.7.1] - 2026-12-10
 
 ### Added

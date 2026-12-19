@@ -28,6 +28,7 @@ import { putWav, getWav, listWavs, removeWav, clearWavs, storeUsage, setStoreDia
 import { shareSupported, encodeShare, decodeShare, getShareParam, shareParamFromText, stripShareParam } from './share.js';
 import { resolvePatchView } from './patch-view.js';
 import { planEncapsulate, planDeencapsulate, subPorts, nextIoName } from './subpatch.js';
+import { NODE_REGISTRY, SPATIAL_TYPES, SPATIAL_LAYOUTS, IO_KINDS } from './node-registry.js';
 import { spatialFeatureDisabled, SPATIAL_POSITION_PARAMS, SPATIAL_ROTATION_PARAMS, SPATIAL_ROOM_PARAMS, ROOM_MATERIALS, SAF_DEFAULT_HRIR_URL } from '../dsp/spatial.js';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -46,29 +47,6 @@ export const DEMO_SOUNDS = [
 // SAF spatial nodes (see ../dsp/spatial.js). Their type-specific settings live
 // on n.spatial; automatable angles live in n.state like any other param row.
 const SPATIAL_KEY = 'cdp-web-spatial';
-const SPATIAL_SCHEMA_VERSION = 2;
-const SPATIAL_TYPES = new Set(['spatialBinauralPanner', 'spatialVbap', 'spatialHoaEncode', 'spatialHoaRotate', 'spatialHoaBinaural', 'spatialHoaDecode', 'spatialRoom', 'spatialConvolver']);
-const SPATIAL_TITLES = {
-  spatialBinauralPanner: 'SAF Binaural Panner', spatialVbap: 'SAF VBAP Panner',
-  spatialHoaEncode: 'SAF HOA Encode', spatialHoaRotate: 'SAF HOA Rotate',
-  spatialHoaBinaural: 'SAF HOA Binaural', spatialHoaDecode: 'SAF HOA Decode',
-  spatialRoom: 'SAF Room', spatialConvolver: 'SAF Convolver',
-};
-// Output channels follow the list, and azimuth grows to the left, so the
-// presets list left before right: Stereo renders a normal L/R file.
-const SPATIAL_LAYOUTS = {
-  stereo: '30 0, -30 0',
-  quad: '45 0, -45 0, 135 0, -135 0',
-  octagon: '22.5 0, -22.5 0, 67.5 0, -67.5 0, 112.5 0, -112.5 0, 157.5 0, -157.5 0',
-};
-const VBAP_DEFAULT = { layout: 'stereo', speakerText: SPATIAL_LAYOUTS.stereo, dimension: 0, updateIntervalMs: 10 };
-const BINAURAL_PANNER_DEFAULT = { hrirUrl: SAF_DEFAULT_HRIR_URL, updateIntervalMs: 3 };
-const HOA_ENCODE_DEFAULT = { order: 1, norm: 1 };
-const HOA_ROTATE_DEFAULT = { order: '', rollPitchYaw: 0 };
-const HOA_BINAURAL_DEFAULT = { order: '', norm: 1, hrirUrl: SAF_DEFAULT_HRIR_URL };
-const HOA_DECODE_DEFAULT = { layout: 'stereo', speakerText: SPATIAL_LAYOUTS.stereo, order: '', norm: 1 };
-const CONVOLVER_DEFAULT = { wet: 1, dry: 0, normalise: 1 };
-const ROOM_DEFAULT = { length: 8, width: 6, height: 3, material: 'plaster', listenerX: 0.3, listenerY: 0.5, listenerZ: 0.5, irTime: 0.5, order: 1, norm: 1 };
 
 export function startPatcher(cdp, audioCtx, sampler = null) {
   const player = createPlayer(audioCtx);  // one shared voice across all nodes + the waveform editor
@@ -1789,7 +1767,7 @@ export function startPatcher(cdp, audioCtx, sampler = null) {
     if (n.type === 'pvocAnalyse' || n.type === 'pvocResynth') return { slug: 'guide/spectral-pvoc', anchor: null };
     if (n.type === 'subpatch' || n.type === 'inlet' || n.type === 'outlet') return { slug: 'interface', anchor: 'sub-patchers' };
     // one page, a section per node, headed by the node's title
-    if (SPATIAL_TYPES.has(n.type)) return { slug: 'spatial', anchor: SPATIAL_TITLES[n.type].toLowerCase().replace(/\s+/g, '-') };
+    if (SPATIAL_TYPES.has(n.type)) return { slug: 'spatial', anchor: NODE_REGISTRY.get(n.type)?.label.toLowerCase().replace(/\s+/g, '-') };
     return null;
   }
 
@@ -2003,7 +1981,7 @@ export function startPatcher(cdp, audioCtx, sampler = null) {
 
     // `store: false` is for audio that came *out* of the store — re-putting it
     // would hash and write the same bytes again for nothing.
-    const setWav = (wav, label, { store = true } = {}) => { n.source.wav = wav; n.waveCache = null; n.source.name = label; n.source.resampledFrom = null; drawWave(wave, wav); setStatus(label); setFileTitle(label); transport.setEnabled(true); n.setDraggable(true); renderInfo(); if (store) rememberSourceAudio(n, wav); markDirty(); };
+    const setWav = (wav, label, { store = true } = {}) => { n.source.wav = wav; n.waveCache = null; n.source.name = label; n.source.resampledFrom = null; drawWave(wave, wav); setStatus(label); setFileTitle(label); transport.setEnabled(true); normBtn.disabled = false; n.setDraggable(true); renderInfo(); if (store) rememberSourceAudio(n, wav); markDirty(); };
     n.setWav = setWav;   // lets the waveform editor promote a region into this Source
 
     // Any async fill (store restore, URL fetch, file decode, legacy regen) parks
@@ -2064,6 +2042,31 @@ export function startPatcher(cdp, audioCtx, sampler = null) {
       } catch (err) { logError('resample failed: ' + err.message); resampleBtn.textContent = prev; }
       finally { resampleBtn.disabled = false; }
     };
+
+    // Peak-normalise to 0 dBFS. One gain for every channel, so the stereo balance
+    // holds. Like Crop, this detaches a url source: the audio no longer matches
+    // the remote file, and a reload would otherwise fetch the original back.
+    const normBtn = el('button', { type: 'button', class: 'secondary', disabled: true, textContent: 'Normalise', title: 'Scale this sound so its loudest peak reaches full scale (0 dBFS)' });
+    normBtn.onclick = () => {
+      const wav = n.source.wav; if (!wav) return;
+      try {
+        const { sampleRate, channelData } = decodeAudio(wav);
+        let peak = 0;
+        for (const ch of channelData) for (let i = 0; i < ch.length; i++) { const a = Math.abs(ch[i]); if (a > peak) peak = a; }
+        const name = n.source.name;
+        if (!(peak > 0 && Number.isFinite(peak))) { log(`"${name}" is silent — nothing to normalise`); return; }
+        if (Math.abs(peak - 1) < 1e-4) { log(`"${name}" already peaks at 0 dBFS`); return; }
+        for (const ch of channelData) for (let i = 0; i < ch.length; i++) ch[i] /= peak;
+        const { resampledFrom } = n.source;
+        transport.stop();                      // the live voice holds the old audio
+        n.source.kind = 'file'; n.source.url = null;
+        setWav(encodeWav({ sampleRate, channelData }), name);
+        if (resampledFrom) { n.source.resampledFrom = resampledFrom; renderInfo(); }   // keep the ⓘ note
+        const db = -20 * Math.log10(peak);
+        log(`normalised "${name}" (${db > 0 ? '+' : ''}${db.toFixed(1)} dB)`);
+      } catch (err) { logError('normalise failed: ' + err.message); }
+    };
+    transport.wrap.append(normBtn);
 
     const body = el('div', {}, el('div', { style: 'display:flex;gap:6px;align-items:center' }, choose, urlBtn, infoBtn), fileInput, status, info, resampleBtn, wave, transport.wrap);
     makeWindow(n, 'Source', body, { dragOut: { getWav: () => n.source.wav, getName: () => n.name || n.source.name || 'source' } });
@@ -3118,15 +3121,18 @@ export function startPatcher(cdp, audioCtx, sampler = null) {
   function spatialBlurb(text) {
     return el('div', { class: 'muted', style: 'font-size:14px;margin-bottom:6px;max-width:260px', textContent: text });
   }
-  function spatialNode(type, defaults, init, state) {
+  function spatialNode(type, init, state) {
+    const { defaults, ports } = NODE_REGISTRY.get(type);
+    const inPorts = Object.entries(ports.inputs).filter(([name]) => !name.startsWith('param:'))
+      .map(([name, [kind]]) => ({ name, kind, ...(name === 'ir' ? { label: 'impulse response' } : {}) }));
     const n = { id: patch.nextId(), type, ...cascadePos(),
-      spatial: { ...defaults, ...spatialSettings(init), schemaVersion: SPATIAL_SCHEMA_VERSION },
-      inPorts: [{ name: 'in', kind: 'audio' }], outPort: { name: 'out', kind: 'audio' }, paramPorts: [] };
+      spatial: { ...defaults, ...spatialSettings(init), schemaVersion: defaults.schemaVersion },
+      inPorts, outPort: { name: 'out', kind: ports.outputs.out }, paramPorts: [] };
     if (state) n.state = state;
     return n;
   }
   function spawnSpatialVbap(init = null) {
-    const n = spatialNode('spatialVbap', VBAP_DEFAULT, init, spatialPositionState(init));
+    const n = spatialNode('spatialVbap', init, spatialPositionState(init));
     const dim = spatialSelect(n, 'dimension', 'Dimension', [['0', 'Auto'], ['2', '2D'], ['3', '3D']]);
     const body = el('div', {},
       spatialBlurb('Mono input to multichannel speaker feeds using SAF VBAP.'),
@@ -3134,82 +3140,81 @@ export function startPatcher(cdp, audioCtx, sampler = null) {
       dim.row);
     const installSockets = appendSpatialParamRows(n, body, SPATIAL_POSITION_PARAMS);
     body.append(spatialNum(n, 'updateIntervalMs', 'Update ms', { min: 1, max: 5000, step: 1 }));
-    makeWindow(n, SPATIAL_TITLES[n.type], body, { manual: true, dragOut: retainRenderedAudio(n, 'vbap') });
+    makeWindow(n, NODE_REGISTRY.get(n.type)?.label, body, { manual: true, dragOut: retainRenderedAudio(n, 'vbap') });
     installSockets();
     return n;
   }
   function spawnSpatialBinauralPanner(init = null) {
-    const n = spatialNode('spatialBinauralPanner', BINAURAL_PANNER_DEFAULT, init, spatialPositionState(init));
+    const n = spatialNode('spatialBinauralPanner', init, spatialPositionState(init));
     const body = el('div', {},
       spatialBlurb('Mono input to stereo binaural output using interpolated external SAF HRIRs.'),
       spatialHrirInput(n));
     const installSockets = appendSpatialParamRows(n, body, SPATIAL_POSITION_PARAMS);
     body.append(spatialNum(n, 'updateIntervalMs', 'Update ms', { min: 1, max: 5000, step: 1 }));
-    makeWindow(n, SPATIAL_TITLES[n.type], body, { manual: true, dragOut: retainRenderedAudio(n, 'binaural') });
+    makeWindow(n, NODE_REGISTRY.get(n.type)?.label, body, { manual: true, dragOut: retainRenderedAudio(n, 'binaural') });
     installSockets();
     return n;
   }
   function spawnSpatialHoaEncode(init = null) {
-    const n = spatialNode('spatialHoaEncode', HOA_ENCODE_DEFAULT, init, spatialPositionState(init, { azimuth: [-30, 30], elevation: [0, 0] }));
+    const n = spatialNode('spatialHoaEncode', init, spatialPositionState(init, { azimuth: [-30, 30], elevation: [0, 0] }));
     const norm = spatialSelect(n, 'norm', 'Norm', [['1', 'ACN/SN3D'], ['0', 'ACN/N3D']]);
     const body = el('div', {},
       spatialBlurb('Mono input to HOA channels using SAF real spherical harmonics.'),
       spatialNum(n, 'order', 'Order', { min: 0, max: 10, step: 1 }),
       norm.row);
     const installSockets = appendSpatialParamRows(n, body, SPATIAL_POSITION_PARAMS);
-    makeWindow(n, SPATIAL_TITLES[n.type], body, { manual: true, dragOut: retainRenderedAudio(n, 'hoa') });
+    makeWindow(n, NODE_REGISTRY.get(n.type)?.label, body, { manual: true, dragOut: retainRenderedAudio(n, 'hoa') });
     installSockets();
     return n;
   }
   function spawnSpatialHoaRotate(init = null) {
-    const n = spatialNode('spatialHoaRotate', HOA_ROTATE_DEFAULT, init, spatialParamState(SPATIAL_ROTATION_PARAMS, init));
+    const n = spatialNode('spatialHoaRotate', init, spatialParamState(SPATIAL_ROTATION_PARAMS, init));
     const rotation = spatialSelect(n, 'rollPitchYaw', 'Rotation', [['0', 'Yaw/Pitch/Roll'], ['1', 'Roll/Pitch/Yaw']]);
     const body = el('div', {},
       spatialBlurb('HOA input to rotated HOA output using SAF spherical-harmonic rotation.'),
       spatialOrderInput(n),
       rotation.row);
     const installSockets = appendSpatialParamRows(n, body, SPATIAL_ROTATION_PARAMS);
-    makeWindow(n, SPATIAL_TITLES[n.type], body, { manual: true, dragOut: retainRenderedAudio(n, 'hoa-rotate') });
+    makeWindow(n, NODE_REGISTRY.get(n.type)?.label, body, { manual: true, dragOut: retainRenderedAudio(n, 'hoa-rotate') });
     installSockets();
     return n;
   }
   function spawnSpatialHoaBinaural(init = null) {
-    const n = spatialNode('spatialHoaBinaural', HOA_BINAURAL_DEFAULT, init, null);
+    const n = spatialNode('spatialHoaBinaural', init, null);
     const norm = spatialSelect(n, 'norm', 'Norm', [['1', 'ACN/SN3D'], ['0', 'ACN/N3D']]);
     const body = el('div', {},
       spatialBlurb('HOA input to stereo binaural output using an external SAF HRIR asset.'),
       spatialOrderInput(n),
       norm.row,
       spatialHrirInput(n));
-    makeWindow(n, SPATIAL_TITLES[n.type], body, { manual: true, dragOut: retainRenderedAudio(n, 'hoa-binaural') });
+    makeWindow(n, NODE_REGISTRY.get(n.type)?.label, body, { manual: true, dragOut: retainRenderedAudio(n, 'hoa-binaural') });
     return n;
   }
   function spawnSpatialHoaDecode(init = null) {
-    const n = spatialNode('spatialHoaDecode', HOA_DECODE_DEFAULT, init, null);
+    const n = spatialNode('spatialHoaDecode', init, null);
     const norm = spatialSelect(n, 'norm', 'Norm', [['1', 'ACN/SN3D'], ['0', 'ACN/N3D']]);
     const body = el('div', {},
       spatialBlurb('HOA input to speaker feeds using SAF SAD decoding.'),
       spatialLayoutControls(n),
       spatialOrderInput(n),
       norm.row);
-    makeWindow(n, SPATIAL_TITLES[n.type], body, { manual: true, dragOut: retainRenderedAudio(n, 'hoa-decode') });
+    makeWindow(n, NODE_REGISTRY.get(n.type)?.label, body, { manual: true, dragOut: retainRenderedAudio(n, 'hoa-decode') });
     return n;
   }
   function spawnSpatialConvolver(init = null) {
-    const n = spatialNode('spatialConvolver', CONVOLVER_DEFAULT, init, null);
-    n.inPorts.push({ name: 'ir', kind: 'audio', label: 'impulse response' });
+    const n = spatialNode('spatialConvolver', init, null);
     const normalise = spatialSelect(n, 'normalise', 'IR level', [['1', 'Normalised'], ['0', 'As recorded']]);
     const body = el('div', {},
       spatialBlurb('Convolves the input with an impulse response cabled into the second (IR) input — reverbs, cabinets, rooms.'),
       spatialNum(n, 'wet', 'Wet', { min: 0, max: 4, step: 0.01 }),
       spatialNum(n, 'dry', 'Dry', { min: 0, max: 4, step: 0.01 }),
       normalise.row);
-    makeWindow(n, SPATIAL_TITLES[n.type], body, { manual: true, dragOut: retainRenderedAudio(n, 'convolved') });
+    makeWindow(n, NODE_REGISTRY.get(n.type)?.label, body, { manual: true, dragOut: retainRenderedAudio(n, 'convolved') });
     return n;
   }
 
   function spawnSpatialRoom(init = null) {
-    const n = spatialNode('spatialRoom', ROOM_DEFAULT, init, spatialParamState(SPATIAL_ROOM_PARAMS, init));
+    const n = spatialNode('spatialRoom', init, spatialParamState(SPATIAL_ROOM_PARAMS, init));
     const material = spatialSelect(n, 'material', 'Surfaces', Object.entries(ROOM_MATERIALS).map(([k, m]) => [k, m.label]));
     const norm = spatialSelect(n, 'norm', 'Norm', [['1', 'ACN/SN3D'], ['0', 'ACN/N3D']]);
     const body = el('div', {},
@@ -3223,7 +3228,7 @@ export function startPatcher(cdp, audioCtx, sampler = null) {
       spatialNum(n, 'order', 'HOA order', { min: 0, max: 7, step: 1 }),
       norm.row);
     const installSockets = appendSpatialParamRows(n, body, SPATIAL_ROOM_PARAMS);
-    makeWindow(n, SPATIAL_TITLES[n.type], body, { manual: true, dragOut: retainRenderedAudio(n, 'room') });
+    makeWindow(n, NODE_REGISTRY.get(n.type)?.label, body, { manual: true, dragOut: retainRenderedAudio(n, 'room') });
     installSockets();
     return n;
   }
@@ -3309,7 +3314,7 @@ export function startPatcher(cdp, audioCtx, sampler = null) {
   function spawnBreakpoint(init = null) {
     const pos = cascadePos();
     const n = { id: patch.nextId(), type: 'breakpoint', ...pos,
-      bp: init?.text != null ? { ...axisFlags(init), text: init.text } : { vnorm: true, tnorm: true, text: '0 0.15\n0.5 1\n1 0.15' },
+      bp: init?.text != null ? { ...axisFlags(init), text: init.text } : { ...NODE_REGISTRY.get('breakpoint').config },
       inPorts: [], outPort: { name: 'out', kind: 'breakpoint' } };
     const editor = makeEnvelopeEditor({ range: null, dur: 1, get: () => n.bp, set: (e) => { n.bp = e; }, onChange: markDirty,
       fullScreen: () => openEnvelopeEditor(envKey(n.id, 'bp')) });
@@ -3580,7 +3585,6 @@ export function startPatcher(cdp, audioCtx, sampler = null) {
   // A Sub-patcher window holds a network of its own (see graph.js): its ports are
   // the Inlet and Outlet windows inside it. Double-click it (or Open) to edit
   // inside; the breadcrumb goes back up. Made with Edit ▸ Encapsulate.
-  const IO_KINDS = ['audio', 'spectral', 'bank', 'breakpoint'];
   const subLabel = (n) => n?.name || 'Sub-patcher';
   const descendantCount = (id) => childrenOf(id).reduce((k, c) => k + (c.type === 'inlet' || c.type === 'outlet' ? 0 : 1) + descendantCount(c.id), 0);
   // Windows remember their size whenever it can be measured (a hidden one reads
@@ -5265,14 +5269,11 @@ export function startPatcher(cdp, audioCtx, sampler = null) {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openQuickAdd(Math.round(innerWidth / 2 - 180), 110); }
   });
 
-  const titleOf = (n) => ({
-    source: 'Source', output: 'Output', pvocAnalyse: 'PVOC Analyse', pvocResynth: 'PVOC Resynthesise', breakpoint: 'Breakpoint',
-    pick: 'Pick', gather: 'Gather', subpatch: 'Sub-patcher', inlet: 'Inlet', outlet: 'Outlet',
-  }[n.type]) || (n.type === 'transform' ? byId[n.effectId].label
+  const titleOf = (n) => (n.type === 'transform' ? byId[n.effectId].label
     : n.type === 'generator' ? (genById[n.genId]?.label || 'Generator')
     : isCodeNode(n) ? `${CODE_LANGS[n.type].name} ${n.codeKind === 'generator' ? 'generator' : 'effect'}`
     : n.type === 'rawTransform' ? 'Raw: ' + n.raw.program
-    : SPATIAL_TITLES[n.type] || n.type);
+    : NODE_REGISTRY.get(n.type)?.label || n.type);
 
   // ---- boot -----------------------------------------------------------------
   // Measure the menu bar live so the desktop's bottom meets the docks exactly

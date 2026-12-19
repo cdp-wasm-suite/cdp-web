@@ -1,0 +1,20 @@
+{
+  "name": "cdp-web",
+  "interface": {
+    "displayName": "CDP Web"
+  },
+  "plugins": [
+    {
+      "name": "cdp-web",
+      "source": {
+        "source": "local",
+        "path": "./plugins/cdp-web"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

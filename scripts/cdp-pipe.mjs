@@ -134,7 +134,7 @@ export async function launch({ flags = [], deviceScaleFactor = 1, windowSize = '
     async eval(expression, { awaitPromise = true, timeoutMs = 600_000 } = {}) {
       const r = await Promise.race([
         page.send('Runtime.evaluate', { expression, awaitPromise, returnByValue: true }),
-        new Promise((_, bad) => setTimeout(() => bad(new Error('Runtime.evaluate timed out')), timeoutMs)),
+        new Promise((_, bad) => setTimeout(() => bad(new Error('Runtime.evaluate timed out')), timeoutMs).unref()),
       ]);
       if (r.exceptionDetails) {
         throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);

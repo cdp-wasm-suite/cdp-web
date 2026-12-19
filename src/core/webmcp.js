@@ -11,7 +11,8 @@
 // never grow browser-agent tools.
 import { log, inEmbeddedHost } from '../ui/ui.js';
 import { byId, genById, GENERATORS } from './graph.js';
-import { EFFECTS } from 'cdp-wasm';
+import { NODE_REGISTRY, SPATIAL_TYPES, NODE_TYPES } from './node-registry.js';
+import { spatialSettingsFor } from './node-catalog.js';
 import { listWavs, getWav } from './audio-store.js';
 import { DEMO_SOUNDS } from './patcher.js';
 import { TOOL_DEFS, text, OUTPUT_SOFT_MAX } from './webmcp-tools.js';
@@ -139,10 +140,9 @@ const getNode = (id) => {
 
 // ---- catalog (effects + generators share search/describe ids) ---------------
 
-const CATALOG = [
-  ...EFFECTS.map((e) => ({ kind: 'effect', spec: e })),
-  ...GENERATORS.map((g) => ({ kind: 'generator', spec: g })),
-];
+const CATALOG = [...NODE_REGISTRY.values()].map(spec => ({
+  kind: spec.type === 'transform' ? 'effect' : spec.type === 'generator' ? 'generator' : 'node', spec,
+}));
 
 function catalogLine({ kind, spec }) {
   const gen = kind === 'generator' ? ' [generator]' : '';
@@ -153,7 +153,7 @@ function catalogLine({ kind, spec }) {
 function paramSheet(p, cur) {
   const now = cur !== undefined ? ` = ${fmt(cur)}` : '';
   if (p.choices) return `  ${p.name} (${p.label})${now}: one of ${p.choices.map(([l, v]) => `${v}=${l}`).join(', ')} · default ${p.default}`;
-  const range = p.min != null ? `${p.min}–${p.max} · ` : '';
+  const range = p.min == null ? '' : p.max == null ? `min ${p.min} · ` : `${p.min}–${p.max} · `;
   const env = p.env ? ' · accepts envelope' : '';
   const help = p.help ? ` — ${p.help}` : '';
   return `  ${p.name} (${p.label})${now}: ${range}default ${p.default ?? '?'}${p.step ? ` · step ${p.step}` : ''}${env}${help}`;
@@ -172,6 +172,7 @@ const EXEC = {
     const defs = P().paramDefs(id);
     const edges = P().edges();
     const lines = [nodeLine(n)];
+    if (n.spatial) lines.push('spatial: ' + JSON.stringify(n.spatial));
     if (defs.length) {
       lines.push('params:');
       for (const p of defs) {
@@ -215,7 +216,7 @@ const EXEC = {
     if (!entry) {
       const near = CATALOG.filter(({ spec }) => spec.id.includes(id) || spec.label.toLowerCase().includes(id.toLowerCase()))
         .slice(0, 5).map(({ spec }) => spec.id);
-      throw new Error(`no effect or generator '${id}'${near.length ? ` — did you mean: ${near.join(', ')}` : ' — use search_effects to find ids'}`);
+      throw new Error(`no node, effect or generator '${id}'${near.length ? ` — did you mean: ${near.join(', ')}` : ' — use search_effects to find ids'}`);
     }
     const { kind, spec } = entry;
     const lines = [
@@ -223,6 +224,14 @@ const EXEC = {
       spec.blurb || '',
       ...(spec.params || []).length ? ['params:', ...spec.params.map((p) => paramSheet(p))] : ['params: none'],
     ];
+    lines.push('ports: ' + JSON.stringify(spec.ports));
+    if (kind === 'node') {
+      lines.push('runtime: ' + spec.runtime, 'patch fields: ' + (spec.fields.join(', ') || 'none'));
+      if (spec.settings) lines.push('spatial settings: ' + JSON.stringify(spec.settings));
+      const hint = CODE[id]?.addHint || 'add_node ' + JSON.stringify({ type: id, config: spec.config });
+      lines.push('add with: ' + hint);
+      return text(lines.filter(Boolean).join('\n'));
+    }
     // Effects also carry a `data` field, but there it is an internal function
     // that derives the program's $DATA file from the params — nothing editable.
     // The two partials generators keep an object descriptor yet edit through an
@@ -262,7 +271,12 @@ const EXEC = {
     return text('patch loaded\n' + patchSummary());
   },
 
-  async add_node({ type, effectId, genId, faustKind, csoundKind } = {}) {
+  async add_node({ type, effectId, genId, faustKind, csoundKind, spatial, config } = {}) {
+    if (!NODE_TYPES.includes(type)) throw new Error('unknown node type ' + type);
+    if (spatial !== undefined && !SPATIAL_TYPES.has(type)) throw new Error('spatial settings require a SAF node');
+    const entry = NODE_REGISTRY.get(type);
+    if (config !== undefined && (!entry?.config
+      || !config || typeof config !== 'object' || Array.isArray(config))) throw new Error('invalid config for ' + type);
     let spec;
     if (type === 'transform') {
       if (!byId[effectId]) throw new Error(`no effect '${effectId}' — find ids with search_effects`);
@@ -276,14 +290,17 @@ const EXEC = {
     } else if (type === 'csound') {
       if (!['generator', 'effect'].includes(csoundKind)) throw new Error("a Csound node needs csoundKind:'generator' or csoundKind:'effect'");
       spec = { type, csound: { kind: csoundKind } };
-    } else spec = { type };
+    } else if (SPATIAL_TYPES.has(type)) {
+      spec = { type, spatial: spatialSettingsFor(entry, spatial) };
+    } else spec = config === undefined ? { type } : { type, [entry.fields[0]]: config };
     const n = P().addNode(spec);
     if (n.codeReady) {
       const result = await n.codeReady;
       if (!result?.ok) throw result?.error || new Error(`initial ${CODE[n.type].name} compile failed`);
     }
     const defs = P().paramDefs(n.id);
-    const ports = [...(n.inPorts || []).map((p) => `${p.name}(${p.kind})`), ...(n.outPorts || (n.outPort ? [n.outPort] : [])).map((p) => `${p.name}(${p.kind}) out`)];
+    const ports = [...(n.inPorts || []), ...(n.paramPorts || [])].map(p => `${p.name}(${p.kind})`);
+    ports.push(...(n.outPorts || (n.outPort ? [n.outPort] : [])).map(p => `${p.name}(${p.kind}) out`));
     return text(`added ${nodeLine(n)}\nports: ${ports.join(', ') || 'none'}${defs.length ? `\nparams: ${defs.map((d) => d.name).join(', ')}` : ''}`);
   },
 
